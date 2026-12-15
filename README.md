@@ -2,26 +2,13 @@
 
 Statyczna, responsywna aplikacja SPA przeznaczona do hostowania na GitHub Pages. Formularz tworzy kody QR odczytywane przez istniejący skaner w aplikacji MAUI.
 
-## Projekt w Visual Studio
-
-Aplikacja webowa jest osobnym projektem `ShootingRangeRegister.Web` w głównej solucji. Przy pierwszym uruchomieniu projektu wykonaj w terminalu:
-
-```powershell
-Set-Location web
-npm ci
-```
-
-Następnie uruchom aplikację poleceniem `npm run dev` albo zbuduj projekt `ShootingRangeRegister.Web` w Visual Studio — jego kompilacja uruchamia produkcyjny build Vite.
-
 ## Uruchomienie lokalne
 
-Wymagany Node.js 20.19+ lub 22.12+.
-
 ```powershell
-Set-Location web
 npm ci
 npm run dev
 ```
+Wymagany Node.js 20.19+ lub 22.12+.
 
 Aplikacja zapisuje wersję roboczą formularza i utworzone kody w `localStorage` przeglądarki. Dane są przypisane do przeglądarki i urządzenia; nie są synchronizowane ani wysyłane na serwer. Usunięcie danych przeglądarki usuwa również te zapisy.
 
@@ -36,8 +23,8 @@ Aplikację można zainstalować w przeglądarce obsługującej PWA. Wymagane jes
 ## Publikacja na GitHub Pages
 
 1. W repozytorium wybierz **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Wypchnij zmiany do gałęzi `master` lub `main` (albo uruchom workflow ręcznie).
-3. Workflow `.github/workflows/deploy-qr-web.yml` zbuduje aplikację i opublikuje `web/dist`.
+2. Wypchnij zmiany do gałęzi `main` (albo uruchom workflow **Deploy QR web app** ręcznie).
+3. Workflow `.github/workflows/deploy-qr-web.yml` zbuduje aplikację i opublikuje katalog `dist`.
 
 Konfiguracja Vite używa ścieżek względnych, więc działa zarówno w domenie użytkownika GitHub Pages, jak i w podkatalogu projektu.
 
