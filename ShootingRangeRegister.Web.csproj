@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<TargetFramework>net10.0</TargetFramework>
+	<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+	<EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+	<IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <Target Name="BuildWebApp" BeforeTargets="Build">
+	<Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="StartWebApp">
+	<Exec Command="npm run dev" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+</Project>
