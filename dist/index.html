@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17251d" />
+    <meta name="description" content="Lokalny generator kodów QR zgodnych z aplikacją Shooting Range Register." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Range QR" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Rejestr Strzelnicy · Kody QR</title>
+    <script type="module" crossorigin src="./assets/app.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Strona główna">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span class="brand-name">RANGE<span>REGISTER</span></span>
+        </a>
+        <div class="topbar-actions">
+          <span class="local-indicator"><span></span> Tylko na tym urządzeniu</span>
+          <button id="installButton" class="button button-quiet install-button" type="button" hidden>Zainstaluj</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="pageTitle">
+          <div class="eyebrow"><span class="eyebrow-line"></span> PANEL REJESTRACJI</div>
+          <h1 id="pageTitle">Nowy kod <span>QR.</span></h1>
+          <p>Wprowadź dane uczestnika. Kod będzie gotowy do zeskanowania w aplikacji mobilnej.</p>
+        </section>
+
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+        <section class="workspace" aria-label="Generator kodu QR">
+          <form id="clientForm" class="panel form-panel" novalidate>
+            <div class="panel-heading">
+              <div>
+                <div class="section-index">01 <span>/ DANE UCZESTNIKA</span></div>
+                <h2>Informacje</h2>
+              </div>
+              <span class="required-note"><i></i> wymagane</span>
+            </div>
+
+            <div class="field-grid">
+              <label class="field">
+                <span>Imię <b>*</b></span>
+                <input name="firstName" type="text" autocomplete="given-name" placeholder="np. Jan" maxlength="80" required />
+              </label>
+              <label class="field">
+                <span>Nazwisko <b>*</b></span>
+                <input name="lastName" type="text" autocomplete="family-name" placeholder="np. Kowalski" maxlength="100" required />
+              </label>
+              <label class="field">
+                <span>Typ uczestnika <b>*</b></span>
+                <select name="userType" required>
+                  <option value="Gość">Gość</option>
+                  <option value="Strzelec">Strzelec</option>
+                  <option value="Prowadzący strzelanie">Prowadzący strzelanie</option>
+                </select>
+              </label>
+              <label class="field" id="clubField">
+                <span>Klub strzelecki</span>
+                <input name="clubName" type="text" autocomplete="organization" placeholder="Nazwa klubu" maxlength="120" />
+              </label>
+              <label class="field">
+                <span>Numer pozwolenia</span>
+                <input name="permitNumber" type="text" placeholder="Opcjonalnie" maxlength="80" />
+              </label>
+              <label class="field" id="leaderPermitField" hidden>
+                <span>Uprawnienia prowadzącego <b>*</b></span>
+                <input name="leaderPermitNumber" type="text" placeholder="Numer uprawnień" maxlength="80" />
+              </label>
+              <label class="field field-wide">
+                <span>Adres <span class="optional-label">lub numer pozwolenia</span></span>
+                <input name="address" type="text" autocomplete="street-address" placeholder="Ulica, kod pocztowy, miejscowość" maxlength="200" />
+              </label>
+            </div>
+
+            <div class="form-footnote"><span aria-hidden="true">↳</span> Wypełnij adres lub numer pozwolenia.</div>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit"><span>Utwórz kod QR</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+              <span id="draftStatus" class="draft-status">Zmiany zapisywane lokalnie</span>
+            </div>
+          </form>
+
+          <aside class="panel qr-panel" aria-labelledby="qrTitle">
+            <div class="panel-heading qr-heading">
+              <div>
+                <div class="section-index">02 <span>/ GOTOWY KOD</span></div>
+                <h2 id="qrTitle">Twój kod QR</h2>
+              </div>
+              <span id="qrBadge" class="qr-badge">OCZEKUJE</span>
+            </div>
+            <div id="qrEmpty" class="qr-empty">
+              <div class="qr-placeholder" aria-hidden="true"><span></span><span></span><span></span><span></span><i></i></div>
+              <p>Kod pojawi się tutaj<br />po wypełnieniu formularza.</p>
+            </div>
+            <div id="qrResult" class="qr-result" hidden>
+              <div class="qr-image-frame"><canvas id="qrCanvas" aria-label="Kod QR uczestnika"></canvas></div>
+              <div class="qr-person"><span id="qrName"></span><span id="qrType"></span></div>
+              <button id="downloadButton" class="button button-download" type="button"><span aria-hidden="true">↓</span> Pobierz kod PNG</button>
+            </div>
+            <div class="qr-panel-foot"><span class="secure-dot"></span> Dane nie opuszczają tej przeglądarki</div>
+          </aside>
+        </section>
+
+        <section class="records-section" aria-labelledby="recordsTitle">
+          <div class="records-heading">
+            <div>
+              <div class="section-index">03 <span>/ ZAPISANE LOKALNIE</span></div>
+              <h2 id="recordsTitle">Ostatnie kody <span id="recordCount" class="count-badge">0</span></h2>
+            </div>
+            <button id="clearAllButton" class="text-button" type="button" hidden>Usuń wszystkie <span aria-hidden="true">↗</span></button>
+          </div>
+          <div id="recordsList" class="records-list"></div>
+          <div id="recordsEmpty" class="records-empty">Utworzone kody zapiszą się tutaj na tym urządzeniu.</div>
+        </section>
+
+        <aside class="compatibility-note">
+          <span class="note-icon" aria-hidden="true">i</span>
+          <p><strong>Zgodność z aplikacją mobilną.</strong> Ten kod używa starszego formatu QR akceptowanego przez aktualny skaner MAUI. Format zgodności nie zapewnia silnego szyfrowania — nie umieszczaj w nim danych poufnych.</p>
+        </aside>
+      </main>
+
+      <footer class="footer"><span>SHOOTING RANGE REGISTER</span><span>LOKALNY GENERATOR · v1.0</span></footer>
+    </div>
+
+    <dialog id="installHelp" class="install-dialog" aria-labelledby="installHelpTitle">
+      <form method="dialog">
+        <button class="install-dialog-close" type="submit" aria-label="Zamknij">×</button>
+      </form>
+      <div class="section-index">DODAJ DO EKRANU GŁÓWNEGO</div>
+      <h2 id="installHelpTitle">Zainstaluj aplikację</h2>
+      <p>W Safari stuknij przycisk <strong>Udostępnij</strong>, a następnie wybierz <strong>Do ekranu początkowego</strong> i potwierdź przyciskiem <strong>Dodaj</strong>.</p>
+      <button class="button button-primary install-dialog-action" type="button" id="installHelpDone">Rozumiem</button>
+    </dialog>
+
+  </body>
+</html>
