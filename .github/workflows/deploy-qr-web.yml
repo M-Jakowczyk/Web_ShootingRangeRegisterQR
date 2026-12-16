@@ -31,7 +31,7 @@ jobs:
         run: npm ci
       - name: Build site
         env:
-          VITE_QR_ENCRYPTION_KEY: ${{ vars.QR_ENCRYPTION_KEY }}
+          VITE_QR_ENCRYPTION_KEY: ${{ vars.QR_ENCRYPTION_KEY || '0123456789abcdef' }}
         run: npm run build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
