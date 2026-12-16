@@ -33,8 +33,8 @@ export function buildAddress({ street = "", postalCode = "", city = "" } = {}) {
   const cleanStreet = normalizeWhitespace(sanitizeFieldValue("street", street));
   const cleanPostalCode = formatPostalCode(postalCode);
   const cleanCity = normalizeWhitespace(sanitizeFieldValue("city", city));
-  const cityLine = [cleanPostalCode, cleanCity].filter(Boolean).join(" ");
-  return [cleanStreet, cityLine].filter(Boolean).join(", ");
+  const cityLine = [cleanPostalCode, cleanCity].filter(Boolean).join(" | ");
+  return [cleanStreet, cityLine].filter(Boolean).join(" | ");
 }
 
 export function parseLegacyAddress(address) {
