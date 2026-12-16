@@ -1,13 +1,14 @@
-const cacheName = "range-qr-v5";
+const cacheName = "range-qr-v6";
 const appShell = new URL("./", self.registration.scope);
 const requiredFiles = [
   appShell.href,
   new URL("manifest.webmanifest", appShell).href,
-  new URL("icon.svg", appShell).href,
   new URL("icon_simple.svg", appShell).href,
   new URL("brand-mark.svg", appShell).href,
   new URL("icons/icon-192.png", appShell).href,
   new URL("icons/icon-512.png", appShell).href,
+  new URL("icons/icon-maskable-192.png", appShell).href,
+  new URL("icons/icon-maskable-512.png", appShell).href,
 ];
 
 self.addEventListener("install", (event) => {

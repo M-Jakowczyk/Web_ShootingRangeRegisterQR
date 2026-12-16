@@ -72,8 +72,10 @@ test("provides a standalone PWA manifest with install icons", async () => {
   const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.lang, "pl");
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png"));
-  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png" && icon.purpose === "any"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png" && icon.purpose === "any"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png" && icon.purpose === "maskable"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png" && icon.purpose === "maskable"));
 
   for (const icon of manifest.icons.filter((item) => item.type === "image/png")) {
     const iconPath = new URL(`../public/${icon.src.slice(2)}`, import.meta.url);
