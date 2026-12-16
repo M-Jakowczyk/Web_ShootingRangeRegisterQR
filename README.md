@@ -32,9 +32,9 @@ Aplikację można zainstalować w przeglądarce obsługującej PWA. Wymagane jes
 ## Publikacja na GitHub Pages
 
 1. W repozytorium wybierz **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. W **Settings → Secrets and variables → Actions → Variables** dodaj zmienną repozytorium `QR_ENCRYPTION_KEY` (16, 24 lub 32 bajty w UTF-8; dla zgodności z aktualnym dekoderem legacy w MAUI jest to `0123456789abcdef`).
+2. Opcjonalnie, w **Settings → Secrets and variables → Actions → Variables** dodaj zmienną repozytorium `QR_ENCRYPTION_KEY` (16, 24 lub 32 bajty w UTF-8). Jeśli jej nie ustawisz, workflow użyje klucza zgodności `0123456789abcdef`.
 3. Wypchnij zmiany do gałęzi `main` (albo uruchom workflow **Deploy QR web app** ręcznie).
-4. Workflow `.github/workflows/deploy-qr-web.yml` przekaże `vars.QR_ENCRYPTION_KEY` jako `VITE_QR_ENCRYPTION_KEY`, zbuduje aplikację i opublikuje katalog `dist`.
+4. Workflow `.github/workflows/deploy-qr-web.yml` przekaże `vars.QR_ENCRYPTION_KEY` albo domyślny klucz zgodności jako `VITE_QR_ENCRYPTION_KEY`, zbuduje aplikację i opublikuje katalog `dist`.
 
 Konfiguracja Vite używa ścieżek względnych, więc działa zarówno w domenie użytkownika GitHub Pages, jak i w podkatalogu projektu.
 
