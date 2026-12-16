@@ -2,11 +2,11 @@ import { webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createQrPayload } from "../src/qr-payload.js";
+import { createQrPayload, resolveQrKeyBytes } from "../src/qr-payload.js";
 
-const keyBytes = new TextEncoder().encode("0123456789abcdef");
+const devFallbackKeyBytes = new TextEncoder().encode("0123456789abcdef");
 
-test("creates a QR payload readable by the MAUI legacy AES-CBC decoder", async () => {
+test("creates a QR payload readable by the MAUI legacy AES-CBC decoder using dev fallback", async () => {
   const client = {
     FirstName: "Jan",
     LastName: "Kowalski",
@@ -16,13 +16,52 @@ test("creates a QR payload readable by the MAUI legacy AES-CBC decoder", async (
     Address: "Warszawa",
     UserType: "Gość",
   };
-  const payload = await createQrPayload(client, webcrypto);
+  const payload = await createQrPayload(client, webcrypto, { configuredKey: "", isDev: true });
   const encrypted = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
   assert.ok(encrypted.length > 0 && encrypted.length % 16 === 0);
 
-  const key = await webcrypto.subtle.importKey("raw", keyBytes, { name: "AES-CBC" }, false, ["decrypt"]);
+  const key = await webcrypto.subtle.importKey("raw", devFallbackKeyBytes, { name: "AES-CBC" }, false, ["decrypt"]);
   const plaintext = await webcrypto.subtle.decrypt({ name: "AES-CBC", iv: new Uint8Array(16) }, key, encrypted);
   assert.deepEqual(JSON.parse(new TextDecoder().decode(plaintext)), client);
+});
+
+test("encrypts a QR payload with a configured environment key", async () => {
+  const customKey = "fedcba9876543210fedcba9876543210";
+  const client = {
+    FirstName: "Anna",
+    LastName: "Nowak",
+    PermitNumber: "XYZ-789",
+    LeaderPermitNumber: "",
+    ClubName: "Klub",
+    Address: "Kraków",
+    UserType: "Członek",
+  };
+  const payload = await createQrPayload(client, webcrypto, { configuredKey: customKey, isDev: false });
+  const encrypted = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
+
+  const key = await webcrypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(customKey),
+    { name: "AES-CBC" },
+    false,
+    ["decrypt"],
+  );
+  const plaintext = await webcrypto.subtle.decrypt({ name: "AES-CBC", iv: new Uint8Array(16) }, key, encrypted);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(plaintext)), client);
+});
+
+test("rejects missing encryption key outside development mode", () => {
+  assert.throws(
+    () => resolveQrKeyBytes({ configuredKey: "", isDev: false }),
+    /VITE_QR_ENCRYPTION_KEY/,
+  );
+});
+
+test("rejects encryption keys with invalid AES byte length", () => {
+  assert.throws(
+    () => resolveQrKeyBytes({ configuredKey: "za-krotki", isDev: false }),
+    /16, 24 lub 32 bajtów/,
+  );
 });
 
 test("rejects browsers without the Web Crypto API", async () => {

@@ -10,6 +10,15 @@ npm run dev
 ```
 Wymagany Node.js 20.19+ lub 22.12+.
 
+W trybie deweloperskim (`npm run dev`), jeśli zmienna `VITE_QR_ENCRYPTION_KEY` nie jest ustawiona, aplikacja używa domyślnego klucza fallback (`0123456789abcdef`). Możesz nadpisać go lokalnie w pliku `.env.local` (na wzór `.env.example`).
+
+Dla lokalnego budowania produkcyjnego (`npm run build`) wymagane jest podanie zmiennej środowiskowej `VITE_QR_ENCRYPTION_KEY` (16, 24 lub 32 bajty w UTF-8), np.:
+
+```powershell
+$env:VITE_QR_ENCRYPTION_KEY="0123456789abcdef"
+npm run build
+```
+
 Aplikacja zapisuje wersję roboczą formularza i utworzone kody w `localStorage` przeglądarki. Dane są przypisane do przeglądarki i urządzenia; nie są synchronizowane ani wysyłane na serwer. Usunięcie danych przeglądarki usuwa również te zapisy.
 
 ## Instalacja na urządzeniu (PWA)
@@ -23,13 +32,14 @@ Aplikację można zainstalować w przeglądarce obsługującej PWA. Wymagane jes
 ## Publikacja na GitHub Pages
 
 1. W repozytorium wybierz **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Wypchnij zmiany do gałęzi `main` (albo uruchom workflow **Deploy QR web app** ręcznie).
-3. Workflow `.github/workflows/deploy-qr-web.yml` zbuduje aplikację i opublikuje katalog `dist`.
+2. W **Settings → Secrets and variables → Actions → Variables** dodaj zmienną repozytorium `QR_ENCRYPTION_KEY` (16, 24 lub 32 bajty w UTF-8; dla zgodności z aktualnym dekoderem legacy w MAUI jest to `0123456789abcdef`).
+3. Wypchnij zmiany do gałęzi `main` (albo uruchom workflow **Deploy QR web app** ręcznie).
+4. Workflow `.github/workflows/deploy-qr-web.yml` przekaże `vars.QR_ENCRYPTION_KEY` jako `VITE_QR_ENCRYPTION_KEY`, zbuduje aplikację i opublikuje katalog `dist`.
 
 Konfiguracja Vite używa ścieżek względnych, więc działa zarówno w domenie użytkownika GitHub Pages, jak i w podkatalogu projektu.
 
 ## Zgodność QR i ograniczenie bezpieczeństwa
 
-Aktualna aplikacja MAUI zapisuje klucz AES-GCM QR losowo w Secure Storage na danym urządzeniu. Generator hostowany jako statyczna strona nie ma dostępu do tego klucza. Dlatego kody webowe korzystają z wcześniejszego formatu zgodności MAUI: AES-CBC z zerowym wektorem IV i kluczem `0123456789abcdef`, a następnie Base64. Payload zawiera pola uczestnika o nazwach zgodnych z modelem MAUI (`FirstName`, `LastName`, `PermitNumber`, `LeaderPermitNumber`, `ClubName`, `Address`, `UserType`).
+Aktualna aplikacja MAUI zapisuje klucz AES-GCM QR losowo w Secure Storage na danym urządzeniu. Generator hostowany jako statyczna strona nie ma dostępu do tego klucza. Dlatego kody webowe korzystają z wcześniejszego formatu zgodności MAUI: AES-CBC z zerowym wektorem IV i kluczem przekazywanym przez zmienną `VITE_QR_ENCRYPTION_KEY` (domyślnie w trybie dev `0123456789abcdef`), a następnie Base64. Payload zawiera pola uczestnika o nazwach zgodnych z modelem MAUI (`FirstName`, `LastName`, `PermitNumber`, `LeaderPermitNumber`, `ClubName`, `Address`, `UserType`).
 
-To nie jest bezpieczne szyfrowanie ani uwierzytelnienie danych. Kod QR może zostać odczytany przez osobę trzecią. Używaj tej integracji wyłącznie dla zgodności z aktualnym skanerem i nie umieszczaj w kodzie danych poufnych. Mocniejsze rozwiązanie wymaga zmiany MAUI na współdzielony, zarządzany klucz lub podpisywane bilety wydawane przez zaufany serwer.
+Ponieważ jest to aplikacja w pełni statyczna, wartość `VITE_QR_ENCRYPTION_KEY` jest wbudowywana w wynikowy kod JavaScript w czasie budowania. To nie jest bezpieczne szyfrowanie ani uwierzytelnienie danych. Kod QR może zostać odczytany przez osobę trzecią. Używaj tej integracji wyłącznie dla zgodności z aktualnym skanerem i nie umieszczaj w kodzie danych poufnych. Mocniejsze rozwiązanie wymaga zmiany MAUI na współdzielony, zarządzany klucz lub podpisywane bilety wydawane przez zaufany serwer.

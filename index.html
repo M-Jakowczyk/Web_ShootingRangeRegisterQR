@@ -9,17 +9,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Range QR" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./icon_simple.svg" />
     <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Rejestr Strzelnicy · Kody QR</title>
+    <title>Rejestr Strzelnicy · ShooterID</title>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="./" aria-label="Strona główna">
-          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-          <span class="brand-name">RANGE<span>REGISTER</span></span>
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">SHOOTING RANGE<span>REGISTER</span></span>
         </a>
         <div class="topbar-actions">
           <span class="local-indicator"><span></span> Tylko na tym urządzeniu</span>
@@ -30,7 +30,7 @@
       <main>
         <section class="intro" aria-labelledby="pageTitle">
           <div class="eyebrow"><span class="eyebrow-line"></span> PANEL REJESTRACJI</div>
-          <h1 id="pageTitle">Nowy kod <span>QR.</span></h1>
+          <h1 id="pageTitle">Shooter<span>ID</span></h1>
           <p>Wprowadź dane uczestnika. Kod będzie gotowy do zeskanowania w aplikacji mobilnej.</p>
         </section>
 
@@ -55,7 +55,7 @@
                 <span>Nazwisko <b>*</b></span>
                 <input name="lastName" type="text" autocomplete="family-name" placeholder="np. Kowalski" maxlength="100" required />
               </label>
-              <label class="field">
+              <label class="field field-wide">
                 <span>Typ uczestnika <b>*</b></span>
                 <select name="userType" required>
                   <option value="Gość">Gość</option>
@@ -63,27 +63,36 @@
                   <option value="Prowadzący strzelanie">Prowadzący strzelanie</option>
                 </select>
               </label>
-              <label class="field" id="clubField">
-                <span>Klub strzelecki</span>
-                <input name="clubName" type="text" autocomplete="organization" placeholder="Nazwa klubu" maxlength="120" />
-              </label>
-              <label class="field">
-                <span>Numer pozwolenia</span>
-                <input name="permitNumber" type="text" placeholder="Opcjonalnie" maxlength="80" />
-              </label>
-              <label class="field" id="leaderPermitField" hidden>
-                <span>Uprawnienia prowadzącego <b>*</b></span>
-                <input name="leaderPermitNumber" type="text" placeholder="Numer uprawnień" maxlength="80" />
+              <label class="field field-wide" id="clubField">
+                <span>Klub strzelecki </span>
+                <input name="clubName" type="text" autocomplete="organization" placeholder="Opcionalne" maxlength="120" />
               </label>
               <label class="field field-wide">
-                <span>Adres <span class="optional-label">lub numer pozwolenia</span></span>
-                <input name="address" type="text" autocomplete="street-address" placeholder="Ulica, kod pocztowy, miejscowość" maxlength="200" />
+                <span>Numer pozwolenia <b>*</b></span>
+                <input name="permitNumber" type="text" placeholder="np. AB 1234567" maxlength="80" required />
+              </label>
+              <label class="field field-wide" id="leaderPermitField" hidden>
+                <span>Uprawnienia prowadzącego <b>*</b></span>
+                <input name="leaderPermitNumber" type="text" placeholder="np. PS-12345/2026" maxlength="80" />
+              </label>
+              <label class="field field-wide">
+                <span>Ulica <span class="optional-label">lub numer pozwolenia</span></span>
+                <input name="street" type="text" autocomplete="street-address" placeholder="np. ul. Leśna 12/4" maxlength="120" />
+              </label>
+              <label class="field">
+                <span>Kod pocztowy</span>
+                <input name="postalCode" class="input-postal-code" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="00-000" maxlength="6" />
+              </label>
+              <label class="field">
+                <span>Miejscowość</span>
+                <input name="city" type="text" autocomplete="address-level2" placeholder="np. Warszawa" maxlength="80" />
               </label>
             </div>
 
             <div class="form-footnote"><span aria-hidden="true">↳</span> Wypełnij adres lub numer pozwolenia.</div>
             <div class="form-actions">
               <button class="button button-primary" type="submit"><span>Utwórz kod QR</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+              <button id="clearFormButton" class="button button-secondary" type="button" disabled>Wyczyść formularz</button>
               <span id="draftStatus" class="draft-status">Zmiany zapisywane lokalnie</span>
             </div>
           </form>
@@ -101,7 +110,10 @@
               <p>Kod pojawi się tutaj<br />po wypełnieniu formularza.</p>
             </div>
             <div id="qrResult" class="qr-result" hidden>
-              <div class="qr-image-frame"><canvas id="qrCanvas" aria-label="Kod QR uczestnika"></canvas></div>
+              <button id="qrPreviewButton" class="qr-image-frame qr-image-trigger" type="button" aria-label="Powiększ podgląd kodu QR" aria-haspopup="dialog" title="Kliknij, aby powiększyć">
+                <canvas id="qrCanvas" aria-label="Kod QR uczestnika"></canvas>
+              </button>
+              <span class="qr-zoom-hint">Kliknij kod, aby powiększyć</span>
               <div class="qr-person"><span id="qrName"></span><span id="qrType"></span></div>
               <button id="downloadButton" class="button button-download" type="button"><span aria-hidden="true">↓</span> Pobierz kod PNG</button>
             </div>
@@ -129,6 +141,24 @@
 
       <footer class="footer"><span>SHOOTING RANGE REGISTER</span><span>LOKALNY GENERATOR · v1.0</span></footer>
     </div>
+
+    <dialog id="qrPreviewDialog" class="qr-dialog" aria-labelledby="qrPreviewTitle">
+      <div class="qr-dialog-content">
+        <div class="qr-dialog-header">
+          <div class="qr-dialog-meta">
+            <div class="section-index">PODGLĄD KODU QR</div>
+            <h2 id="qrPreviewTitle">Twój kod QR</h2>
+            <p id="qrPreviewType" class="qr-dialog-subtitle"></p>
+          </div>
+          <form method="dialog">
+            <button class="install-dialog-close qr-dialog-close" type="submit" aria-label="Zamknij podgląd">×</button>
+          </form>
+        </div>
+        <div class="qr-dialog-frame">
+          <canvas id="qrPreviewCanvas" aria-label="Powiększony kod QR uczestnika"></canvas>
+        </div>
+      </div>
+    </dialog>
 
     <dialog id="installHelp" class="install-dialog" aria-labelledby="installHelpTitle">
       <form method="dialog">

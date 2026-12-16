@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { buildAddress, hasFormValues, isValidPostalCode, normalizeWhitespace, parseLegacyAddress, sanitizeFieldValue } from "./form-fields.js";
 import { createQrPayload } from "./qr-payload.js";
 import "./style.css";
 
@@ -7,8 +8,14 @@ const draftKey = "srr.qrgen.draft.v1";
 const form = document.querySelector("#clientForm");
 const notice = document.querySelector("#notice");
 const qrCanvas = document.querySelector("#qrCanvas");
+const qrPreviewButton = document.querySelector("#qrPreviewButton");
+const qrPreviewDialog = document.querySelector("#qrPreviewDialog");
+const qrPreviewCanvas = document.querySelector("#qrPreviewCanvas");
+const qrPreviewTitle = document.querySelector("#qrPreviewTitle");
+const qrPreviewType = document.querySelector("#qrPreviewType");
 const recordsList = document.querySelector("#recordsList");
 const draftStatus = document.querySelector("#draftStatus");
+const clearFormButton = document.querySelector("#clearFormButton");
 const formElements = form.elements;
 let noticeTimeout;
 let draftTimeout;
@@ -40,10 +47,42 @@ function formValues() {
 }
 
 function applyFormValues(values) {
-  for (const [name, value] of Object.entries(values)) {
-    if (formElements.namedItem(name)) formElements.namedItem(name).value = value;
+  const normalized = { ...values };
+  if (normalized.address && !normalized.street && !normalized.postalCode && !normalized.city) {
+    Object.assign(normalized, parseLegacyAddress(normalized.address));
+  }
+  for (const [name, value] of Object.entries(normalized)) {
+    const field = formElements.namedItem(name);
+    if (field) field.value = sanitizeFieldValue(name, value);
   }
   updateConditionalFields();
+}
+
+function sanitizeInputElement(input) {
+  if (!(input instanceof HTMLInputElement) || !input.name) return;
+  const rawValue = input.value;
+  const sanitized = sanitizeFieldValue(input.name, rawValue);
+  if (sanitized === rawValue) return;
+
+  const cursor = input.selectionStart ?? rawValue.length;
+  let nextCursor;
+  if (input.name === "postalCode") {
+    const digitsBefore = rawValue.slice(0, cursor).replace(/\D/g, "").length;
+    nextCursor = digitsBefore <= 2 ? digitsBefore : Math.min(sanitized.length, digitsBefore + 1);
+  } else {
+    nextCursor = sanitizeFieldValue(input.name, rawValue.slice(0, cursor)).length;
+  }
+
+  input.value = sanitized;
+  if (document.activeElement === input && typeof input.setSelectionRange === "function") {
+    input.setSelectionRange(nextCursor, nextCursor);
+  }
+}
+
+function reportFieldError(field, message) {
+  field.setCustomValidity(message);
+  field.reportValidity();
+  field.setCustomValidity("");
 }
 
 function saveDraft() {
@@ -58,6 +97,32 @@ function saveDraft() {
   }
 }
 
+function clearDraft() {
+  window.clearTimeout(draftTimeout);
+  try {
+    localStorage.removeItem(draftKey);
+    draftStatus.textContent = "Zmiany zapisywane lokalnie";
+    draftStatus.classList.remove("draft-error");
+  } catch (error) {
+    console.error("Nie udało się wyczyścić wersji roboczej.", error);
+    draftStatus.textContent = "Nie udało się zapisać zmian";
+    draftStatus.classList.add("draft-error");
+  }
+}
+
+function updateClearButtonState() {
+  clearFormButton.disabled = !hasFormValues(formValues());
+}
+
+function clearForm() {
+  if (!hasFormValues(formValues())) return;
+  form.reset();
+  updateConditionalFields();
+  clearDraft();
+  updateClearButtonState();
+  showNotice("Wyczyszczono formularz.");
+}
+
 function updateConditionalFields() {
   const userType = formElements.userType.value;
   const isGuest = userType === "Gość";
@@ -68,25 +133,72 @@ function updateConditionalFields() {
   if (isGuest) formElements.clubName.value = "";
 }
 
-function validateClient(client) {
+function validateClient() {
+  for (const field of form.querySelectorAll("input")) sanitizeInputElement(field);
+  const current = formValues();
+
   if (!form.reportValidity()) return false;
-  if (!client.address.trim() && !client.permitNumber.trim()) {
-    formElements.address.setCustomValidity("Wypełnij adres lub numer pozwolenia.");
-    formElements.address.reportValidity();
-    formElements.address.setCustomValidity("");
+  if (!normalizeWhitespace(current.firstName)) {
+    reportFieldError(formElements.firstName, "Podaj imię.");
     return false;
+  }
+  if (!normalizeWhitespace(current.lastName)) {
+    reportFieldError(formElements.lastName, "Podaj nazwisko.");
+    return false;
+  }
+  if (formElements.permitNumber.required && !normalizeWhitespace(current.permitNumber)) {
+    reportFieldError(formElements.permitNumber, "Podaj numer pozwolenia.");
+    return false;
+  }
+  if (current.userType === "Prowadzący strzelanie" && !normalizeWhitespace(current.leaderPermitNumber)) {
+    reportFieldError(formElements.leaderPermitNumber, "Podaj numer uprawnień prowadzącego.");
+    return false;
+  }
+
+  const permitNumber = normalizeWhitespace(current.permitNumber);
+  const street = normalizeWhitespace(current.street);
+  const postalCode = normalizeWhitespace(current.postalCode);
+  const city = normalizeWhitespace(current.city);
+  const hasAnyAddress = Boolean(street || postalCode || city);
+
+  if (postalCode && !isValidPostalCode(postalCode)) {
+    reportFieldError(formElements.postalCode, "Wpisz kod pocztowy w formacie 00-000.");
+    return false;
+  }
+  if (!permitNumber && !hasAnyAddress) {
+    reportFieldError(formElements.street, "Wypełnij adres lub numer pozwolenia.");
+    return false;
+  }
+  if (!permitNumber) {
+    if (!street) {
+      reportFieldError(formElements.street, "Podaj ulicę i numer domu.");
+      return false;
+    }
+    if (!postalCode) {
+      reportFieldError(formElements.postalCode, "Podaj kod pocztowy w formacie 00-000.");
+      return false;
+    }
+    if (!city) {
+      reportFieldError(formElements.city, "Podaj miejscowość.");
+      return false;
+    }
   }
   return true;
 }
 
 function makeClient(values) {
+  const address = buildAddress({
+    street: values.street,
+    postalCode: values.postalCode,
+    city: values.city,
+  });
   return {
-    FirstName: values.firstName.trim(),
-    LastName: values.lastName.trim(),
-    PermitNumber: values.permitNumber.trim(),
-    LeaderPermitNumber: values.leaderPermitNumber.trim(),
-    ClubName: values.userType === "Gość" ? "-" : values.clubName.trim(),
-    Address: values.address.trim(),
+    FirstName: normalizeWhitespace(sanitizeFieldValue("firstName", values.firstName)),
+    LastName: normalizeWhitespace(sanitizeFieldValue("lastName", values.lastName)),
+    PermitNumber: normalizeWhitespace(sanitizeFieldValue("permitNumber", values.permitNumber)),
+    LeaderPermitNumber: normalizeWhitespace(sanitizeFieldValue("leaderPermitNumber", values.leaderPermitNumber)),
+    ClubName: values.userType === "Gość" ? "-" : normalizeWhitespace(sanitizeFieldValue("clubName", values.clubName)),
+    Address: address,
     UserType: values.userType,
   };
 }
@@ -179,33 +291,65 @@ function deleteRecord(id) {
   showNotice("Usunięto zapisany kod QR.");
 }
 
+async function openQrPreview() {
+  if (!activeRecord) return;
+  try {
+    await QRCode.toCanvas(qrPreviewCanvas, activeRecord.qrPayload, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 768,
+      color: { dark: "#17251d", light: "#ffffff" },
+    });
+    qrPreviewTitle.textContent = `${activeRecord.client.FirstName} ${activeRecord.client.LastName}`;
+    qrPreviewType.textContent = activeRecord.client.UserType;
+    if (!qrPreviewDialog.open) qrPreviewDialog.showModal();
+  } catch (error) {
+    console.error("Nie udało się powiększyć podglądu kodu QR.", error);
+    showNotice("Nie udało się otworzyć powiększonego podglądu kodu QR.", "error");
+  }
+}
+
 function resetQrPreview() {
   activeRecord = null;
+  if (qrPreviewDialog.open) qrPreviewDialog.close();
   document.querySelector("#qrResult").hidden = true;
   document.querySelector("#qrEmpty").hidden = false;
   document.querySelector("#qrBadge").textContent = "OCZEKUJE";
   document.querySelector("#qrBadge").classList.remove("qr-badge-ready");
   document.querySelector("#qrTitle").textContent = "Twój kod QR";
   qrCanvas.getContext("2d").clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+  qrPreviewCanvas.getContext("2d").clearRect(0, 0, qrPreviewCanvas.width, qrPreviewCanvas.height);
 }
 
-form.addEventListener("input", () => {
+form.addEventListener("input", (event) => {
+  if (!event.isComposing) sanitizeInputElement(event.target);
+  updateClearButtonState();
   draftStatus.textContent = "Zapisywanie zmian…";
   window.clearTimeout(draftTimeout);
   draftTimeout = window.setTimeout(saveDraft, 250);
 });
+form.addEventListener("compositionend", (event) => {
+  sanitizeInputElement(event.target);
+  updateClearButtonState();
+});
+form.addEventListener("change", () => {
+  updateClearButtonState();
+});
 formElements.userType.addEventListener("change", () => {
   updateConditionalFields();
+  updateClearButtonState();
   saveDraft();
 });
+clearFormButton.addEventListener("click", clearForm);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!validateClient()) return;
   const values = formValues();
-  if (!validateClient(values)) return;
 
   const submitButton = form.querySelector("button[type='submit']");
   submitButton.disabled = true;
+  clearFormButton.disabled = true;
   submitButton.querySelector("span").textContent = "Generowanie…";
 
   try {
@@ -235,7 +379,13 @@ form.addEventListener("submit", async (event) => {
   } finally {
     submitButton.disabled = false;
     submitButton.querySelector("span").textContent = "Utwórz kod QR";
+    updateClearButtonState();
   }
+});
+
+qrPreviewButton.addEventListener("click", openQrPreview);
+qrPreviewDialog.addEventListener("click", (event) => {
+  if (event.target === qrPreviewDialog) qrPreviewDialog.close();
 });
 
 document.querySelector("#downloadButton").addEventListener("click", async () => {
@@ -337,5 +487,6 @@ try {
   showNotice("Nie udało się odtworzyć wersji roboczej formularza.", "error");
 }
 updateConditionalFields();
+updateClearButtonState();
 renderRecords();
 if (records.length > 0) displayRecord(records[0]);

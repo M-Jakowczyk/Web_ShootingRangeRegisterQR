@@ -30,6 +30,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build site
+        env:
+          VITE_QR_ENCRYPTION_KEY: ${{ vars.QR_ENCRYPTION_KEY }}
         run: npm run build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
