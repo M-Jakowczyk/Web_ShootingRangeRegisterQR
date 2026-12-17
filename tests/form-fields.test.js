@@ -34,6 +34,7 @@ test("sanitizes disallowed symbols while preserving Polish letters and valid pun
   assert.equal(sanitizeFieldValue("lastName", "Łącki-Żółć!$<script>"), "Łącki-Żółćscript");
   assert.equal(sanitizeFieldValue("clubName", 'KS "Gwardia" 1924 / LOK (W-wa) <>;'), 'KS "Gwardia" 1924 / LOK (W-wa) ');
   assert.equal(sanitizeFieldValue("permitNumber", "AB 1234567@#$"), "AB 1234567");
+  assert.equal(sanitizeFieldValue("permitIssuingAuthority", "KWP w Łodzi (WPA) / ŻW <>;@#$"), "KWP w Łodzi (WPA) / ŻW ");
   assert.equal(sanitizeFieldValue("leaderPermitNumber", "PS-12345/2026!"), "PS-12345/2026");
   assert.equal(sanitizeFieldValue("street", "ul. 3 Maja 12/4a @#$%"), "ul. 3 Maja 12/4a ");
   assert.equal(sanitizeFieldValue("postalCode", "01a234"), "01-234");
@@ -77,6 +78,7 @@ test("detects whether the form contains any values to clear", () => {
       userType: defaultUserType,
       clubName: "",
       permitNumber: "",
+      permitIssuingAuthority: "",
       leaderPermitNumber: "",
       street: "",
       postalCode: "",
@@ -85,6 +87,7 @@ test("detects whether the form contains any values to clear", () => {
     false,
   );
   assert.equal(hasFormValues({ firstName: "Jan", userType: defaultUserType }), true);
+  assert.equal(hasFormValues({ permitIssuingAuthority: "KWP w Warszawie", userType: defaultUserType }), true);
   assert.equal(hasFormValues({ street: " ", userType: defaultUserType }), true);
   assert.equal(hasFormValues({ userType: "Strzelec" }), true);
   assert.equal(hasFormValues({ userType: "Prowadzący strzelanie" }), true);

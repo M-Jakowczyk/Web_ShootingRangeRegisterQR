@@ -3,6 +3,7 @@ const fieldDisallowedPatterns = {
   lastName: /[^\p{L}\s'-]/gu,
   clubName: /[^\p{L}\p{N}\s.,/"'()&-]/gu,
   permitNumber: /[^\p{L}\p{N}\s/.-]/gu,
+  permitIssuingAuthority: /[^\p{L}\p{N}\s.,/"'()&-]/gu,
   leaderPermitNumber: /[^\p{L}\p{N}\s/.-]/gu,
   street: /[^\p{L}\p{N}\s.,/'-]/gu,
   city: /[^\p{L}\s.'-]/gu,

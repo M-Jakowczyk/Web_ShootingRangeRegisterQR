@@ -150,6 +150,10 @@ function validateClient() {
     reportFieldError(formElements.permitNumber, "Podaj numer pozwolenia.");
     return false;
   }
+  if (formElements.permitIssuingAuthority.required && !normalizeWhitespace(current.permitIssuingAuthority)) {
+    reportFieldError(formElements.permitIssuingAuthority, "Podaj organ wydający pozwolenie na broń.");
+    return false;
+  }
   if (current.userType === "Prowadzący strzelanie" && !normalizeWhitespace(current.leaderPermitNumber)) {
     reportFieldError(formElements.leaderPermitNumber, "Podaj numer uprawnień prowadzącego.");
     return false;
@@ -196,6 +200,7 @@ function makeClient(values) {
     FirstName: normalizeWhitespace(sanitizeFieldValue("firstName", values.firstName)),
     LastName: normalizeWhitespace(sanitizeFieldValue("lastName", values.lastName)),
     PermitNumber: normalizeWhitespace(sanitizeFieldValue("permitNumber", values.permitNumber)),
+    PermitIssuingAuthority: normalizeWhitespace(sanitizeFieldValue("permitIssuingAuthority", values.permitIssuingAuthority)),
     LeaderPermitNumber: normalizeWhitespace(sanitizeFieldValue("leaderPermitNumber", values.leaderPermitNumber)),
     ClubName: values.userType === "Gość" ? "-" : normalizeWhitespace(sanitizeFieldValue("clubName", values.clubName)),
     Address: address,
