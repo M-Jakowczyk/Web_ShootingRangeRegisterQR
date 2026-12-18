@@ -91,4 +91,6 @@ test("service worker precaches app shell and only removes this app's old caches"
   assert.match(serviceWorker, /cache\.addAll\(requiredFiles\)/);
   assert.match(serviceWorker, /key\.startsWith\("range-qr-"\)/);
   assert.match(serviceWorker, /cache\.match\(appShell\.href\)/);
+  assert.match(serviceWorker, /request\.destination === "script" \|\| request\.destination === "style"/);
+  assert.match(serviceWorker, /url\.pathname\.includes\("\/src\/"\)/);
 });

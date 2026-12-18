@@ -1,4 +1,4 @@
-const cacheName = "range-qr-v6";
+const cacheName = "range-qr-v7";
 const appShell = new URL("./", self.registration.scope);
 const requiredFiles = [
   appShell.href,
@@ -23,7 +23,7 @@ self.addEventListener("install", (event) => {
       .filter((url) => new URL(url).origin === self.location.origin && !url.includes("/@vite/client") && !url.includes("/src/"));
 
     await Promise.all(assetUrls.map(async (url) => {
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: "no-cache" });
       if (response.ok) await cache.put(url, response);
     }));
     await self.skipWaiting();
@@ -41,7 +41,16 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.includes("/@vite/") ||
+    url.pathname.includes("/@fs/") ||
+    url.pathname.includes("/src/") ||
+    url.pathname.includes("/node_modules/")
+  ) {
+    return;
+  }
 
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
@@ -52,6 +61,18 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch {
         return (await cache.match(request)) || (await cache.match(appShell.href));
+      }
+    }
+
+    if (request.destination === "script" || request.destination === "style") {
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
       }
     }
 
