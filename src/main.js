@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { buildAddress, hasFormValues, isValidPostalCode, normalizeWhitespace, parseLegacyAddress, sanitizeFieldValue } from "./form-fields.js";
+import { buildAddress, hasFormValues, isValidPostalCode, normalizeWhitespace, parseLegacyAddress, requiresPermitFields, sanitizeFieldValue } from "./form-fields.js";
 import { createQrPayload } from "./qr-payload.js";
 import "./style.css";
 
@@ -125,17 +125,27 @@ function clearForm() {
 
 function updateConditionalFields() {
   const userType = formElements.userType.value;
-  const isGuest = userType === "Gość";
+  const requiresPermit = requiresPermitFields(userType);
+  const isGuest = !requiresPermit;
   const isLeader = userType === "Prowadzący strzelanie";
   document.querySelector("#clubField").hidden = isGuest;
+  document.querySelector("#permitNumberField").hidden = !requiresPermit;
+  document.querySelector("#permitIssuingAuthorityField").hidden = !requiresPermit;
   document.querySelector("#leaderPermitField").hidden = !isLeader;
+  formElements.permitNumber.required = requiresPermit;
+  formElements.permitIssuingAuthority.required = requiresPermit;
   formElements.leaderPermitNumber.required = isLeader;
-  if (isGuest) formElements.clubName.value = "";
+  if (isGuest) {
+    formElements.clubName.value = "";
+    formElements.permitNumber.value = "";
+    formElements.permitIssuingAuthority.value = "";
+  }
 }
 
 function validateClient() {
   for (const field of form.querySelectorAll("input")) sanitizeInputElement(field);
   const current = formValues();
+  const requiresPermit = requiresPermitFields(current.userType);
 
   if (!form.reportValidity()) return false;
   if (!normalizeWhitespace(current.firstName)) {
@@ -146,11 +156,11 @@ function validateClient() {
     reportFieldError(formElements.lastName, "Podaj nazwisko.");
     return false;
   }
-  if (formElements.permitNumber.required && !normalizeWhitespace(current.permitNumber)) {
+  if (requiresPermit && !normalizeWhitespace(current.permitNumber)) {
     reportFieldError(formElements.permitNumber, "Podaj numer pozwolenia.");
     return false;
   }
-  if (formElements.permitIssuingAuthority.required && !normalizeWhitespace(current.permitIssuingAuthority)) {
+  if (requiresPermit && !normalizeWhitespace(current.permitIssuingAuthority)) {
     reportFieldError(formElements.permitIssuingAuthority, "Podaj organ wydający pozwolenie na broń.");
     return false;
   }
@@ -159,7 +169,7 @@ function validateClient() {
     return false;
   }
 
-  const permitNumber = normalizeWhitespace(current.permitNumber);
+  const permitNumber = requiresPermit ? normalizeWhitespace(current.permitNumber) : "";
   const street = normalizeWhitespace(current.street);
   const postalCode = normalizeWhitespace(current.postalCode);
   const city = normalizeWhitespace(current.city);
@@ -170,7 +180,10 @@ function validateClient() {
     return false;
   }
   if (!permitNumber && !hasAnyAddress) {
-    reportFieldError(formElements.street, "Wypełnij adres lub numer pozwolenia.");
+    reportFieldError(
+      formElements.street,
+      requiresPermit ? "Wypełnij adres lub numer pozwolenia." : "Podaj ulicę i numer domu.",
+    );
     return false;
   }
   if (!permitNumber) {
@@ -191,6 +204,8 @@ function validateClient() {
 }
 
 function makeClient(values) {
+  const requiresPermit = requiresPermitFields(values.userType);
+  const isGuest = !requiresPermit;
   const address = buildAddress({
     street: values.street,
     postalCode: values.postalCode,
@@ -199,10 +214,10 @@ function makeClient(values) {
   return {
     FirstName: normalizeWhitespace(sanitizeFieldValue("firstName", values.firstName)),
     LastName: normalizeWhitespace(sanitizeFieldValue("lastName", values.lastName)),
-    PermitNumber: normalizeWhitespace(sanitizeFieldValue("permitNumber", values.permitNumber)),
-    PermitIssuingAuthority: normalizeWhitespace(sanitizeFieldValue("permitIssuingAuthority", values.permitIssuingAuthority)),
+    PermitNumber: requiresPermit ? normalizeWhitespace(sanitizeFieldValue("permitNumber", values.permitNumber)) : "",
+    PermitIssuingAuthority: requiresPermit ? normalizeWhitespace(sanitizeFieldValue("permitIssuingAuthority", values.permitIssuingAuthority)) : "",
     LeaderPermitNumber: normalizeWhitespace(sanitizeFieldValue("leaderPermitNumber", values.leaderPermitNumber)),
-    ClubName: values.userType === "Gość" ? "-" : normalizeWhitespace(sanitizeFieldValue("clubName", values.clubName)),
+    ClubName: isGuest ? "-" : normalizeWhitespace(sanitizeFieldValue("clubName", values.clubName)),
     Address: address,
     UserType: values.userType,
   };

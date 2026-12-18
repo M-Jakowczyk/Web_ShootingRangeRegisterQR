@@ -7,6 +7,7 @@ import {
   hasFormValues,
   isValidPostalCode,
   parseLegacyAddress,
+  requiresPermitFields,
   sanitizeFieldValue,
 } from "../src/form-fields.js";
 
@@ -44,14 +45,14 @@ test("sanitizes disallowed symbols while preserving Polish letters and valid pun
 test("combines street, postal code, and city into a single address string", () => {
   assert.equal(
     buildAddress({ street: "ul. Leśna 12/4", postalCode: "00-001", city: "Warszawa" }),
-    "ul. Leśna 12/4, 00-001 Warszawa",
+    "ul. Leśna 12/4 | 00-001 | Warszawa",
   );
   assert.equal(
     buildAddress({ street: "  ul.   Polna 5  ", postalCode: "80123", city: "  Gdańsk  " }),
-    "ul. Polna 5, 80-123 Gdańsk",
+    "ul. Polna 5 | 80-123 | Gdańsk",
   );
-  assert.equal(buildAddress({ street: "", postalCode: "00-001", city: "Warszawa" }), "00-001 Warszawa");
-  assert.equal(buildAddress({ street: "ul. Polna 5", postalCode: "", city: "Gdańsk" }), "ul. Polna 5, Gdańsk");
+  assert.equal(buildAddress({ street: "", postalCode: "00-001", city: "Warszawa" }), "00-001 | Warszawa");
+  assert.equal(buildAddress({ street: "ul. Polna 5", postalCode: "", city: "Gdańsk" }), "ul. Polna 5 | Gdańsk");
   assert.equal(buildAddress({ street: "", postalCode: "", city: "" }), "");
 });
 
@@ -91,4 +92,15 @@ test("detects whether the form contains any values to clear", () => {
   assert.equal(hasFormValues({ street: " ", userType: defaultUserType }), true);
   assert.equal(hasFormValues({ userType: "Strzelec" }), true);
   assert.equal(hasFormValues({ userType: "Prowadzący strzelanie" }), true);
+});
+
+test("requires permit fields for all user types except Gość", () => {
+  assert.equal(requiresPermitFields("Gość"), false);
+  assert.equal(requiresPermitFields(defaultUserType), false);
+  assert.equal(requiresPermitFields(""), false);
+  assert.equal(requiresPermitFields(null), false);
+  assert.equal(requiresPermitFields(undefined), false);
+  assert.equal(requiresPermitFields("Strzelec"), true);
+  assert.equal(requiresPermitFields("Prowadzący strzelanie"), true);
+  assert.equal(requiresPermitFields("Członek"), true);
 });

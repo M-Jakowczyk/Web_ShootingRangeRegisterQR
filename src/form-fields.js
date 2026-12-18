@@ -60,6 +60,10 @@ export function parseLegacyAddress(address) {
 
 export const defaultUserType = "Gość";
 
+export function requiresPermitFields(userType) {
+  return Boolean(userType) && userType !== defaultUserType;
+}
+
 export function hasFormValues(values = {}) {
   if (!values || typeof values !== "object") return false;
   for (const [name, value] of Object.entries(values)) {
